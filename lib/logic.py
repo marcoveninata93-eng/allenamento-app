@@ -374,6 +374,21 @@ def warmup_from_scheme(scheme: list[dict], work_kg: float | None, step: float = 
     return out
 
 
+def fill_missing_warmups(draft: dict, plan: dict) -> bool:
+    """Aggiunge l'avvicinamento agli esercizi di una bozza aperta prima che il piano lo prevedesse
+    (o con una versione dell'app che non lo calcolava). Restituisce True se ha cambiato qualcosa."""
+    changed = False
+    for ex in draft.get("exercises", []):
+        if ex.get("warmupSets") or not ex.get("sets"):
+            continue
+        found = P.find_exercise(plan, draft["sessionId"], ex["exerciseId"], ex.get("blockId"))
+        if found and found[1].get("warmupScheme"):
+            ramp = warmup_from_scheme(found[1]["warmupScheme"], ex["sets"][0].get("kg"), kg_step(found[1]))
+            ex["warmupSets"] = [{**w, "done": False} for w in ramp]
+            changed = True
+    return changed
+
+
 def fmt_warmup(w: dict) -> str:
     return f"{'c.l.' if not w.get('kg') else _fmt_kg(w['kg'])}×{w['reps']}"
 

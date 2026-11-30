@@ -456,3 +456,18 @@ def test_draft_warmup_follows_working_load(plan):
     sq = next(x for x in d["exercises"] if x["exerciseId"] == "back-squat")
     assert len(sq["sets"]) == 3
     assert [(w["kg"], w["reps"]) for w in sq["warmupSets"]] == [(20, 10), (55, 5), (75, 3), (90, 1)]
+
+
+def test_fill_missing_warmups_on_open_draft(plan):
+    p = P.migrate_plan(plan)
+    d = L.new_draft(p, "A", [], week=1, day=date(2026, 11, 30), now_ms=T0)
+    for s, b, e in P.iter_exercises(p, "A"):
+        if e["id"] == "back-squat":
+            e.pop("warmupSets", None)
+            e["warmupScheme"] = SCHEME
+    sq = next(x for x in d["exercises"] if x["exerciseId"] == "back-squat")
+    sq.pop("warmupSets", None)
+    sq["sets"][0]["kg"] = 100
+    assert L.fill_missing_warmups(d, p) is True
+    assert [(w["kg"], w["reps"], w["done"]) for w in sq["warmupSets"]][-1] == (85, 1, False)
+    assert L.fill_missing_warmups(d, p) is False

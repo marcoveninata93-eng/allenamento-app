@@ -540,6 +540,8 @@ def render_session(plan_for_draft: dict) -> None:
     except KeyError:
         U.msg("La seduta della bozza non esiste più nel piano attivo.", "err")
         return
+    if L.fill_missing_warmups(d, plan):
+        L.bump(d, S.now_ms())
     blocks = sess["blocks"]
     n_steps = len(blocks) + 1
     idx = max(0, min(int(d.get("blockIndex", 0)), n_steps - 1))
