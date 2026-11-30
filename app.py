@@ -13,7 +13,7 @@ import lib  # noqa: E402
 # già importati: se i file sono cambiati li ricarica, dipendenze prima, così pagine e moduli combaciano.
 _LIB_ORDER = ["plan", "auth", "logic", "storage", "timer", "ui", "services"]
 _stamp = tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in sorted(Path(lib.__file__).parent.glob("*.py")))
-if getattr(lib, "_stamp", _stamp) != _stamp:
+if getattr(lib, "_stamp", None) != _stamp:  # mai visto (processo già avviato col codice vecchio) o cambiato
     for _name in _LIB_ORDER:
         _mod = sys.modules.get(f"lib.{_name}")
         if _mod is not None:
