@@ -103,7 +103,7 @@ for log in shown[:60]:
             else:
                 continue
             if ex.get("warmupSets") and any(w.get("done") for w in ex["warmupSets"]):
-                txt += "  · avv. " + ", ".join(f"{L.fmt_kg(w['kg'])}×{w['reps']}" for w in ex["warmupSets"] if w.get("done"))
+                txt += "  · avv. " + ", ".join(L.fmt_warmup(w) for w in ex["warmupSets"] if w.get("done"))
             if ex.get("pain") is not None:
                 txt += f" · dolore {ex['pain']}/10"
             if ex.get("note"):

@@ -382,7 +382,7 @@ def render_block_exercise(plan: dict, d: dict, block: dict, ex_def: dict, videos
         if sugg and not used_alt:
             st.caption(sugg.get("short") or sugg["text"])
         if ex.get("warmupSets"):
-            labels = [f"{L.fmt_kg(w['kg'])}×{w['reps']}" for w in ex["warmupSets"]]
+            labels = [L.fmt_warmup(w) for w in ex["warmupSets"]]
             k = wk("wu", ex["key"])
             init_widget(k, [lab for lab, w in zip(labels, ex["warmupSets"]) if w.get("done")])
             st.pills("Avvicinamento (non conta nel volume)", labels, selection_mode="multi", key=k,

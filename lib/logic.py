@@ -347,6 +347,37 @@ def build_sets(ex_def: dict, presc: dict, prev_ex: dict | None, vest: float | No
     return out
 
 
+BAR_KG = 20
+
+
+def warmup_from_scheme(scheme: list[dict], work_kg: float | None, step: float = 5, bar: float = BAR_KG) -> list[dict]:
+    """Serie di avvicinamento calcolate dal carico di lavoro: ogni passo è {"bar": true} (bilanciere vuoto)
+    o {"pct": 50} (percentuale del carico di lavoro), con "reps". I carichi vanno al passo, mai sotto il
+    bilanciere; si tengono solo quelli crescenti e sotto il carico di lavoro. Se non ne resta nessuno
+    (si lavora col bilanciere vuoto) l'avvicinamento è una serie a corpo libero."""
+    out: list[dict] = []
+    if work_kg is not None:
+        for s in scheme:
+            if s.get("bar"):
+                kg = bar
+            elif s.get("pct") is not None:
+                kg = max(bar, math.floor(float(work_kg) * float(s["pct"]) / 100 / step + 0.5) * step)
+            else:
+                continue
+            kg = int(kg) if float(kg).is_integer() else kg
+            if kg >= float(work_kg) or (out and kg <= out[-1]["kg"]):
+                continue
+            out.append({"kg": kg, "reps": int(s.get("reps") or 1)})
+    if not out:
+        first = next((s for s in scheme if s.get("reps")), {"reps": 10})
+        out = [{"kg": 0, "reps": int(first["reps"])}]
+    return out
+
+
+def fmt_warmup(w: dict) -> str:
+    return f"{'c.l.' if not w.get('kg') else _fmt_kg(w['kg'])}×{w['reps']}"
+
+
 def new_draft(plan: dict, session_id: str, logs: list[dict], *, week: int, day: date, now_ms: int,
               vest: float | None = None, week_auto: int | None = None) -> dict:
     sess = P.get_session(plan, session_id)
@@ -372,7 +403,10 @@ def new_draft(plan: dict, session_id: str, logs: list[dict], *, week: int, day: 
                 entry["sets"] = []
                 if b.get("type") == "warmup":
                     entry["rounds"] = [False] * int(e.get("sets") or 1)
-            if e.get("warmupSets"):
+            if e.get("warmupScheme") and entry["sets"]:
+                ramp = warmup_from_scheme(e["warmupScheme"], entry["sets"][0].get("kg"), kg_step(e))
+                entry["warmupSets"] = [{**w, "done": False} for w in ramp]
+            elif e.get("warmupSets"):
                 entry["warmupSets"] = [{"kg": w["kg"], "reps": w["reps"], "done": False} for w in e["warmupSets"]]
             exercises.append(entry)
     return {

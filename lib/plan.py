@@ -153,7 +153,7 @@ def equipment(ex: dict) -> str:
         return "bodyweight"
     if _KB_RE.search(txt):
         return "kettlebell"
-    if _BARBELL_RE.search(txt) or ex.get("warmupSets"):
+    if _BARBELL_RE.search(txt) or ex.get("warmupSets") or ex.get("warmupScheme"):
         return "barbell"
     return "other"
 

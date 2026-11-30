@@ -422,3 +422,37 @@ def test_rest_info_and_active_exercise(plan):
         for s in L.find_ex(d, k)["sets"]:
             s["done"] = True
     assert L.rest_info(d, keys, 0)["label"] == "fine blocco"
+
+
+SCHEME = [{"bar": True, "reps": 10}, {"pct": 50, "reps": 5}, {"pct": 70, "reps": 3}, {"pct": 85, "reps": 1}]
+
+
+@pytest.mark.parametrize("work, expected", [
+    (100, [(20, 10), (50, 5), (70, 3), (85, 1)]),
+    (102.5, [(20, 10), (50, 5), (70, 3), (85, 1)]),
+    (50, [(20, 10), (25, 5), (35, 3), (45, 1)]),
+    (30, [(20, 10), (25, 1)]),
+    (40, [(20, 10), (30, 3), (35, 1)]),
+    (20, [(0, 10)]),
+])
+def test_warmup_from_scheme(work, expected):
+    assert [(w["kg"], w["reps"]) for w in L.warmup_from_scheme(SCHEME, work, 5)] == expected
+
+
+def test_fmt_warmup():
+    assert L.fmt_warmup({"kg": 0, "reps": 10}) == "c.l.×10"
+    assert L.fmt_warmup({"kg": 85, "reps": 1}) == "85×1"
+
+
+def test_draft_warmup_follows_working_load(plan):
+    p = P.migrate_plan(plan)
+    for s, b, e in P.iter_exercises(p, "A"):
+        if e["id"] == "back-squat":
+            e.pop("warmupSets", None)
+            e["warmupScheme"] = SCHEME
+            e["sets"] = 3
+    logs = [mk_log(plan, "A", "2026-10-28", {"back-squat": [(105, 5), (105, 5), (105, 4)]})]
+    d = L.new_draft(p, "A", logs, week=1, day=date(2026, 11, 30), now_ms=T0)
+    sq = next(x for x in d["exercises"] if x["exerciseId"] == "back-squat")
+    assert len(sq["sets"]) == 3
+    assert [(w["kg"], w["reps"]) for w in sq["warmupSets"]] == [(20, 10), (55, 5), (75, 3), (90, 1)]
